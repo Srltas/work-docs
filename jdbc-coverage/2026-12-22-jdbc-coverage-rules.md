@@ -49,9 +49,12 @@ flowchart TB
 | 묶음 | 메서드 | 예 | 구현율에 |
 |---|---:|---|---|
 | 주력 JDBC | 816 | `Connection`, `Statement`, `ResultSet`, `DatabaseMetaData` | 넣음 |
-| 주변부 | 60 | `SQLInput`, `SQLOutput` (대부분의 드라이버가 지원하지 않음) | 따로 집계 |
+| 주변부 | 60 | `SQLInput`, `SQLOutput` | 따로 집계 |
 | 분산 트랜잭션(XA) | 13 | `XAResource`, `Xid` | 따로 집계 |
-| 제외 | | `SQLData`(애플리케이션이 구현), `ConnectionEventListener`(커넥션 풀이 구현), `RowSet` 계열 | 세지 않음 |
+| 제외 | | `SQLData`, `ConnectionEventListener`, `RowSet` 계열 | 세지 않음 |
+
+- 주변부는 대부분의 드라이버가 지원하지 않는 인터페이스라 따로 집계한다.
+- `SQLData`는 애플리케이션이, `ConnectionEventListener`는 커넥션 풀이 구현하는 것이라 드라이버의 몫이 아니다.
 
 ### 3. 어디서 찾나: 담당 클래스, 부모 클래스, JDK 기본 구현 순서
 
@@ -77,16 +80,16 @@ flowchart TB
 
 판정은 셋이지만 결과에는 이유까지 여덟 가지 상태로 남는다.
 
-| 판정 | 상태 | 본문의 모양 | 실제 예 | CUBRID 개수 |
-|---|---|---|---|---:|
-| 구현 | `FULLY_IMPLEMENTED` | 값을 계산하거나 상태를 바꾸거나 서버와 통신한다 | `setMaxRows(int)` (아래 코드) | 391 |
-| 구현 | `DELEGATES` | 다른 메서드를 불러 결과를 그대로 돌려준다 | `return getString(findColumn(columnName));` | 63 |
-| 구현 | `CONSTANT_ANSWER` | 상수가 곧 답인 메서드가 상수를 돌려준다 | `return "CUBRID";` | 123 |
-| 구현 | `PARTIAL` | 일부 경우만 처리하고 나머지는 "지원하지 않음" 예외다 | PostgreSQL `executeUpdate(String, int[])` | 0 |
-| 스텁 | `RETURNS_DEFAULT` | 아무 일도 하지 않거나 정해진 값만 돌려준다 | `return null;` | 24 |
-| 스텁 | `THROWS_UNSUPPORTED` | 어떻게 불러도 "지원하지 않음" 예외다 | `throw CUBRIDException.notSupported();` | 156 |
-| 스텁 | `THROWS_SQL_EXCEPTION` | 위와 같고 예외가 `SQLException` 계열이다 | MSSQL `setArray(int, Array)` | 0 |
-| 없음 | `NOT_FOUND` | 클래스나 메서드가 없다 | CUBRID에는 `java.sql.Array`를 구현한 클래스가 없다 | 59 |
+| 판정과 상태 | 본문의 모양 | 실제 예 | CUBRID 개수 |
+|---|---|---|---:|
+| **구현**<br>`FULLY_IMPLEMENTED` | 값을 계산하거나 상태를 바꾸거나 서버와 통신한다 | `setMaxRows(int)` (아래 코드) | 391 |
+| **구현**<br>`DELEGATES` | 다른 메서드를 불러 결과를 그대로 돌려준다 | `return getString(findColumn(columnName));` | 63 |
+| **구현**<br>`CONSTANT_ANSWER` | 상수가 곧 답인 메서드가 상수를 돌려준다 | `return "CUBRID";` | 123 |
+| **구현**<br>`PARTIAL` | 일부 경우만 처리하고 나머지는 "지원하지 않음" 예외다 | PostgreSQL `executeUpdate(String, int[])` | 0 |
+| **스텁**<br>`RETURNS_DEFAULT` | 아무 일도 하지 않거나 정해진 값만 돌려준다 | `return null;` | 24 |
+| **스텁**<br>`THROWS_UNSUPPORTED` | 어떻게 불러도 "지원하지 않음" 예외다 | `throw CUBRIDException.notSupported();` | 156 |
+| **스텁**<br>`THROWS_SQL_EXCEPTION` | 위와 같고 예외가 `SQLException` 계열이다 | MSSQL `setArray(int, Array)` | 0 |
+| **없음**<br>`NOT_FOUND` | 클래스나 메서드가 없다 | CUBRID에는 `java.sql.Array`를 구현한 클래스가 없다 | 59 |
 
 본문을 볼 때는 위에서부터 차례로 묻고, 처음 "예"가 나온 것으로 정한다.
 
